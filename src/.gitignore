@@ -1,1 +1,6 @@
-ConexionBD.java 
+.ConexionBD
+target/
+.idea/
+*.class
+*.jar
+*.log
