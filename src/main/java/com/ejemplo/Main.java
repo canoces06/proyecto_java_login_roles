@@ -1,13 +1,13 @@
 package com.ejemplo;
 
-import com.ejemplo.view.VentanaPrincipal;
+import com.ejemplo.view.VentanaLogin;
 import javax.swing.SwingUtilities;
 
 public class Main {
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
-            VentanaPrincipal ventana = new VentanaPrincipal();
-            ventana.setVisible(true);
+            VentanaLogin login = new VentanaLogin();
+            login.setVisible(true);
         });
     }
 }

@@ -4,6 +4,7 @@ import com.ejemplo.controller.FuncionarioController;
 import com.ejemplo.model.Funcionario;
 import com.ejemplo.model.Genero;
 import com.ejemplo.model.TipoIdentificacion;
+import com.ejemplo.model.Usuario;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
@@ -17,19 +18,28 @@ public class VentanaPrincipal extends JFrame {
     
     private JTextField txtDocumento, txtNombres, txtApellidos, txtCorreo;
     private JComboBox<String> cmbTipoIdentificacion, cmbGenero;
-    private JButton btnAgregar, btnActualizar, btnEliminar, btnLimpiar;
+    private JButton btnAgregar, btnActualizar, btnEliminar, btnLimpiar, btnSalir;
     private int idSeleccionado = -1;
     private List<TipoIdentificacion> tiposIdentificacion;
     private List<Genero> generos;
+    private Usuario usuarioAutenticado;
 
     public VentanaPrincipal() {
+        this(null);
+    }
+
+    public VentanaPrincipal(Usuario usuario) {
+        this.usuarioAutenticado = usuario;
         controller = new FuncionarioController();
         inicializarUI();
-        cargarFuncionarios();
     }
 
     private void inicializarUI() {
-        setTitle("Gestión de Funcionarios");
+        if (usuarioAutenticado != null) {
+            setTitle("Gestión de Funcionarios - Rol: " + usuarioAutenticado.getRol() + " (" + usuarioAutenticado.getEmail() + ")");
+        } else {
+            setTitle("Gestión de Funcionarios");
+        }
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setSize(900, 600);
         setLocationRelativeTo(null);
@@ -37,13 +47,47 @@ public class VentanaPrincipal extends JFrame {
 
         JPanel panelPrincipal = new JPanel(new BorderLayout());
         
-        JPanel panelFormulario = crearPanelFormulario();
-        JPanel panelTabla = crearPanelTabla();
+        // Si es usuario (no admin), mostrar panel de acceso denegado
+        if (usuarioAutenticado != null && !usuarioAutenticado.isAdmin()) {
+            JPanel panelAccesoDenegado = crearPanelAccesoDenegado();
+            panelPrincipal.add(panelAccesoDenegado, BorderLayout.CENTER);
+        } else {
+            // Si es admin, mostrar paneles normales
+            JPanel panelFormulario = crearPanelFormulario();
+            JPanel panelTabla = crearPanelTabla();
+            
+            panelPrincipal.add(panelFormulario, BorderLayout.NORTH);
+            panelPrincipal.add(panelTabla, BorderLayout.CENTER);
+            
+            cargarFuncionarios();
+        }
         
-        panelPrincipal.add(panelFormulario, BorderLayout.NORTH);
-        panelPrincipal.add(panelTabla, BorderLayout.CENTER);
+        panelPrincipal.add(crearPanelInferior(), BorderLayout.SOUTH);
         
         add(panelPrincipal);
+    }
+
+    private JPanel crearPanelAccesoDenegado() {
+        JPanel panel = new JPanel(new BorderLayout());
+        panel.setBorder(BorderFactory.createEmptyBorder(50, 50, 50, 50));
+
+        JLabel lblMensaje = new JLabel("Acceso Denegado");
+        lblMensaje.setFont(new Font("Arial", Font.BOLD, 32));
+        lblMensaje.setHorizontalAlignment(JLabel.CENTER);
+        lblMensaje.setForeground(new Color(200, 50, 50));
+
+        JLabel lblDescripcion = new JLabel(
+                "<html><center>Tu cuenta es de tipo 'Usuario' y no tienes permisos para acceder a la gestión de funcionarios.<br>" +
+                "Solo los administradores pueden ver y modificar esta información.<br><br>" +
+                "Contacta al administrador si crees que esto es un error.</center></html>"
+        );
+        lblDescripcion.setFont(new Font("Arial", Font.PLAIN, 14));
+        lblDescripcion.setHorizontalAlignment(JLabel.CENTER);
+
+        panel.add(lblMensaje, BorderLayout.NORTH);
+        panel.add(lblDescripcion, BorderLayout.CENTER);
+
+        return panel;
     }
 
     private JPanel crearPanelFormulario() {
@@ -94,6 +138,14 @@ public class VentanaPrincipal extends JFrame {
         btnLimpiar.addActionListener(e -> limpiarFormulario());
         panel.add(btnLimpiar);
 
+        return panel;
+    }
+
+    private JPanel crearPanelInferior() {
+        JPanel panel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        btnSalir = new JButton("Salir");
+        btnSalir.addActionListener(e -> salirSistema());
+        panel.add(btnSalir);
         return panel;
     }
 
@@ -304,7 +356,14 @@ public class VentanaPrincipal extends JFrame {
         return true;
     }
 
-    
+    private void salirSistema() {
+        this.dispose();
+        SwingUtilities.invokeLater(() -> {
+            VentanaLogin login = new VentanaLogin();
+            login.setVisible(true);
+        });
+    }
+
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
             new VentanaPrincipal().setVisible(true);
